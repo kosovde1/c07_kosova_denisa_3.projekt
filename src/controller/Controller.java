@@ -1,13 +1,8 @@
 package controller;
 
-import graphics.mesh.Arrow;
-import graphics.mesh.Cube;
-import graphics.mesh.Solid;
-import graphics.mesh.Triangle;
+import graphics.mesh.*;
 import graphics.rasterizer.GraphicsLineRasterizer;
-import graphics.rasterizer.MeshRenderer;
 import graphics.rasterizer.WireframeMeshRenderer;
-import graphics.viewport.Viewport;
 import transforms.*;
 import view.Canvas;
 import view.gui.CheckBox;
@@ -19,7 +14,6 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.AbstractAction;
@@ -33,13 +27,16 @@ import static javax.swing.KeyStroke.getKeyStroke;
 
 public class Controller {
 
-    private static final List<String> SHAPE_NAMES = List.of("Krychle");
+    private static final List<String> SHAPE_NAMES = List.of("Krychle", "Pyramida", "Kužel", "Koule");
 
     private final Canvas canvas;
     private final Toolbar toolbar;
 
     private final Arrow arrow;
     private final Cube testCube;
+    private final Pyramid pyramid;
+    private final Cone cone;
+    private final Sphere sphere;
     private final CameraController cameraController;
     private final WireframeMeshRenderer meshRenderer;
 
@@ -59,6 +56,9 @@ public class Controller {
 
         this.arrow = new Arrow();
         this.testCube = new Cube();
+        this.pyramid = new Pyramid();
+        this.cone = new Cone();
+        this.sphere = new Sphere();
 
         this.cameraController = new CameraController(
                 canvas, this::render, 0.1, 100.0
@@ -95,6 +95,16 @@ public class Controller {
         }
         toolbar.getShapeOptions()
                 .get("Krychle").setSelected(true);
+
+        toolbar.getShapeOptions()
+                .get("Pyramida").setSelected(true);
+
+        toolbar.getShapeOptions()
+                .get("Kužel").setSelected(true);
+
+        toolbar.getShapeOptions()
+                .get("Koule").setSelected(true);
+
     }
 
     private void registerResetShortcut() {
@@ -137,9 +147,6 @@ public class Controller {
         canvas.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                // TODO (cvičení 10): Implementujte pohyb kamery pomocí kláves W/S/A/D (vpřed, vzad, vlevo, vpravo).
-                // TODO (cvičení 10): Klávesami Q/E otáčejte kameru doleva a doprava změnou azimutu.
-                // TODO (cvičení 10): Klávesami SHIFT/CTRL pohybujte kamerou nahoru a dolů.
                 // TODO (cvičení 10): Umožněte posunutí, otočení a změnu měřítka vybraného tělesa.
                 // BONUS (cvičení 10): Přidejte přepínání mezi globálními a lokálními transformacemi.
                 if (cameraController.handleKeyPressed(e.getKeyCode())) {
@@ -207,11 +214,6 @@ public class Controller {
 
     private void render() {
         canvas.clear();
-
-        // TODO (cvičení 10): Rozšiřte scénu alespoň o tři různá tělesa z každé skupiny a respektujte jejich viditelnost.
-        // TODO (cvičení 10): Aplikujte modelovací, pohledovou a projekční matici. Po perspektivním dělení převeďte vrcholy do NDC.
-        // TODO (cvičení 10): Implementujte přísné ořezávání hran v homogenních souřadnicích před perspektivním dělením.
-        // TODO (cvičení 10): Podle stavu checkboxu vykreslete osy X (červená), Y (zelená) a Z (modrá).
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
         if (toolbar.getAxesCheckBox().isSelected()) {
@@ -262,6 +264,34 @@ public class Controller {
                     Color.ORANGE.getRGB()
             );
         }
+        if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
+            Mat4 pyramidModel = new Mat4RotZ(Math.toRadians(45))
+                    .mul(new Mat4Transl(0, 0.85, 0));
+
+            meshRenderer.renderTransformed(
+                    pyramid, pyramidModel, camera, projection,
+                    Color.CYAN.getRGB()
+            );
+        }
+
+        if (toolbar.getShapeOptions().get("Kužel").isSelected()) {
+            Mat4 coneModel = new Mat4Transl(0, 0, -0.85);
+
+            meshRenderer.renderTransformed(
+                    cone, coneModel, camera, projection,
+                    Color.MAGENTA.getRGB()
+            );
+        }
+
+        if (toolbar.getShapeOptions().get("Koule").isSelected()) {
+            Mat4 sphereModel = new Mat4Transl(0, 0, 0.85);
+
+            meshRenderer.renderTransformed(
+                    sphere, sphereModel, camera, projection,
+                    Color.GREEN.getRGB()
+            );
+        }
+
 
         canvas.repaint();
     }
@@ -273,6 +303,9 @@ public class Controller {
         toolbar.getAxesCheckBox().setSelected(false);
         toolbar.getArrowCheckBox().setSelected(true);
         toolbar.getShapeOptions().get("Krychle").setSelected(true);
+        toolbar.getShapeOptions().get("Pyramida").setSelected(true);
+        toolbar.getShapeOptions().get("Kužel").setSelected(true);
+        toolbar.getShapeOptions().get("Koule").setSelected(true);
 
         cameraController.reset();
 
