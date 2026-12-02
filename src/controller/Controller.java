@@ -1,14 +1,22 @@
 package controller;
 
+import graphics.mesh.Solid;
+import graphics.mesh.Triangle;
+import graphics.rasterizer.GraphicsLineRasterizer;
+import graphics.rasterizer.MeshRenderer;
+import graphics.rasterizer.WireframeMeshRenderer;
+import graphics.viewport.Viewport;
 import view.Canvas;
 import view.gui.CheckBox;
 import view.gui.Toolbar;
 
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.AbstractAction;
@@ -27,11 +35,21 @@ public class Controller {
     private final Canvas canvas;
     private final Toolbar toolbar;
 
+    private final Viewport viewport;
+    private final List<Solid> solids;
+    private final MeshRenderer meshRenderer;
+
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Constructors -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
 
     public Controller(Canvas canvas, Toolbar toolbar) {
         this.canvas = canvas;
         this.toolbar = toolbar;
+
+        this.solids = new ArrayList<>();
+        this.solids.add(new Triangle());
+
+        this.viewport = new Viewport(canvas.getWidth(), canvas.getHeight());
+        this.meshRenderer = new WireframeMeshRenderer(new GraphicsLineRasterizer(canvas.getRaster()));
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Initialization -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
@@ -167,7 +185,7 @@ public class Controller {
 
     private void render() {
         canvas.clear();
-        // TODO (cvičení 9): Pomocí meshRenderer.render() vykreslete tělesa.
+        this.meshRenderer.render(this.solids, this.viewport, Color.WHITE);
 
         // TODO (cvičení 10): Rozšiřte scénu alespoň o tři různá tělesa z každé skupiny a respektujte jejich viditelnost.
         // TODO (cvičení 10): Aplikujte modelovací, pohledovou a projekční matici. Po perspektivním dělení převeďte vrcholy do NDC.
