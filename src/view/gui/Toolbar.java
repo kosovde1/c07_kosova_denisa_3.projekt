@@ -24,7 +24,7 @@ public final class Toolbar extends JPanel {
 
     private final Button resetButton;
     private final Button shapesButton;
-    private final Button cameraButton;
+    private final CheckBox arrowCheckBox;
     private final CheckBox axesCheckBox;
     private final JPopupMenu shapesPopup;
     private final JPanel shapeOptionsPanel = new JPanel();
@@ -38,8 +38,8 @@ public final class Toolbar extends JPanel {
         setFocusable(true);
         setBackground(BACKGROUND);
         setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 0, 1, 0, DIVIDER),
-            BorderFactory.createEmptyBorder(10, 6, 4, 6)
+                BorderFactory.createMatteBorder(0, 0, 1, 0, DIVIDER),
+                BorderFactory.createEmptyBorder(10, 6, 4, 6)
         ));
 
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
@@ -56,9 +56,9 @@ public final class Toolbar extends JPanel {
         shapesControl.add(shapesButton, BorderLayout.CENTER);
         controls.add(shapesControl);
 
-        cameraButton = new Button("Perspektivní projekce", false);
-        cameraButton.setToolTipText("Nastavení projekce");
-        controls.add(cameraButton);
+        arrowCheckBox = new CheckBox("Šipka");
+        arrowCheckBox.setSelected(true);
+        arrowCheckBox.setToolTipText("Zobrazit nebo skrýt šipku");
 
         axesCheckBox = new CheckBox("Osy");
         axesCheckBox.setFont(axesCheckBox.getFont().deriveFont(Font.BOLD, 12f));
@@ -86,8 +86,8 @@ public final class Toolbar extends JPanel {
         JPanel contents = new JPanel(new BorderLayout(0, 8));
         contents.setBackground(BACKGROUND);
         contents.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(DIVIDER),
-            BorderFactory.createEmptyBorder(12, 14, 12, 14)
+                BorderFactory.createLineBorder(DIVIDER),
+                BorderFactory.createEmptyBorder(12, 14, 12, 14)
         ));
 
         JLabel title = new JLabel("Zobrazované tvary");
@@ -97,6 +97,7 @@ public final class Toolbar extends JPanel {
         shapeOptionsPanel.setOpaque(false);
         shapeOptionsPanel.setLayout(new BoxLayout(shapeOptionsPanel, BoxLayout.Y_AXIS));
         contents.add(shapeOptionsPanel, BorderLayout.CENTER);
+        contents.add(arrowCheckBox, BorderLayout.SOUTH);
         popup.add(contents);
         return popup;
     }
@@ -116,16 +117,16 @@ public final class Toolbar extends JPanel {
         return shapesButton;
     }
 
-    public Button getCameraButton() {
-        return cameraButton;
-    }
-
     public Button getResetButton() {
         return resetButton;
     }
 
     public CheckBox getAxesCheckBox() {
         return axesCheckBox;
+    }
+
+    public CheckBox getArrowCheckBox() {
+        return arrowCheckBox;
     }
 
     public JPopupMenu getShapesPopup() {
@@ -144,3 +145,4 @@ public final class Toolbar extends JPanel {
     }
 
 }
+
