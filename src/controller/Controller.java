@@ -29,7 +29,7 @@ import static javax.swing.KeyStroke.getKeyStroke;
 public class Controller {
 
     private static final List<String> SHAPE_NAMES = List.of("Krychle", "Pyramida", "Kužel", "Koule",
-            "Coons", "Bézier", "Ferguson");
+            "Kuželová spirála", "Šipka", "Coons", "Bézier", "Ferguson");
     private static final double SELECTION_DISTANCE = 15.0;
 
     private final Canvas canvas;
@@ -44,6 +44,7 @@ public class Controller {
     private final Solid coon;
     private final Solid bezier;
     private final Solid ferguson;
+    private final ConeSpiral coneSpiral;
 
     private final CameraController cameraController;
     private final ModelController modelController;
@@ -55,9 +56,7 @@ public class Controller {
     public Controller(Canvas canvas, Toolbar toolbar) {
         this.canvas = canvas;
         this.toolbar = toolbar;
-
         this.canvas.setFocusable(true);
-
         this.meshRenderer = new WireframeMeshRenderer(
                 new GraphicsLineRasterizer(canvas.getRaster()),
                 canvas.getRaster().getWidth(),
@@ -72,11 +71,9 @@ public class Controller {
         this.coon = Curve.coons();
         this.bezier = Curve.bezier();
         this.ferguson = Curve.ferguson();
-
+        this.coneSpiral = new ConeSpiral();
         initModelMatrices();
-        this.cameraController = new CameraController(
-                canvas, this::render, 0.1, 100.0
-        );
+        this.cameraController = new CameraController(canvas, this::render, 0.1, 100.0);
         this.modelController = new ModelController();
     }
 
@@ -92,35 +89,15 @@ public class Controller {
         render();
     }
     private void initModelMatrices() {
-
-        testCube.setModelMatrix(
-                new Mat4Transl(0, -0.85, 0)
-        );
-
-        pyramid.setModelMatrix(
-                new Mat4RotZ(Math.toRadians(45))
-                        .mul(new Mat4Transl(0, 0.85, 0))
-        );
-
-        cone.setModelMatrix(
-                new Mat4Transl(0, 0, -0.85)
-        );
-
-        sphere.setModelMatrix(
-                new Mat4Transl(0, 0, 0.85)
-        );
-
-        arrow.setModelMatrix(new Mat4Identity());
-
-        coon.setModelMatrix(new Mat4Identity());
-
-        bezier.setModelMatrix(
-                new Mat4Transl(0, 0, 1.5)
-        );
-
-        ferguson.setModelMatrix(
-                new Mat4Transl(0, 0, -1.5)
-        );
+        testCube.setModelMatrix(new Mat4Transl(0, -0.85, 0));
+        pyramid.setModelMatrix(new Mat4RotZ(Math.toRadians(45)).mul(new Mat4Transl(0, 0.85, 0)));
+        cone.setModelMatrix(new Mat4Transl(0, 0, -0.85));
+        sphere.setModelMatrix(new Mat4Transl(0, 0, 0.85));
+        arrow.setModelMatrix(new Mat4Transl(0, 0, 0));
+        coon.setModelMatrix(new Mat4Transl(0, -0.85, 0));
+        bezier.setModelMatrix(new Mat4Transl(0, -0.85, 0));
+        ferguson.setModelMatrix(new Mat4Transl(0, -0.85, 0));
+        coneSpiral.setModelMatrix(new Mat4Transl(0, 0.35, 0));
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Actions -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
@@ -168,12 +145,7 @@ public class Controller {
     private void registerToolbarActions() {
         toolbar.getResetButton().addActionListener(_ -> resetScene());
         toolbar.getShapesButton().addActionListener(_ -> showShapesMenu());
-        toolbar.getArrowCheckBox().addActionListener(e -> {
-            render();
-        });
-        toolbar.getAxesCheckBox().addActionListener(e -> {
-           render();
-        });
+        toolbar.getAxesCheckBox().addActionListener(e -> {render();});
         toolbar.getCameraButton().addActionListener(e -> {
             cameraController.toggleProjection();
             updateProjectionButton();
@@ -255,19 +227,12 @@ public class Controller {
         if (toolbar.getAxesCheckBox().isSelected()) {
             renderAxes(camera, projection);
         }
-        // Arrow
-        if (toolbar.getArrowCheckBox().isSelected()) {
-            meshRenderer.renderTransformed(
-                    arrow, camera, projection,
-                    getSolidColor(arrow, Color.BLUE)
-            );
-        }
 
         // Cube
         if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
             meshRenderer.renderTransformed(
                     testCube, camera, projection,
-                    getSolidColor(testCube, Color.BLUE)
+                    getSolidColor(testCube, Color.CYAN)
             );
         }
 
@@ -295,11 +260,27 @@ public class Controller {
             );
         }
 
-    // Coons cubic
+        // Cone spiral
+        if (toolbar.getShapeOptions().get("Kuželová spirála").isSelected()) {
+            meshRenderer.renderTransformed(
+                    coneSpiral, camera, projection,
+                    getSolidColor(coneSpiral, Color.MAGENTA)
+            );
+        }
+
+        // Arrow
+        if (toolbar.getShapeOptions().get("Šipka").isSelected()) {
+            meshRenderer.renderTransformed(
+                    arrow, camera, projection,
+                    getSolidColor(arrow, Color.CYAN)
+            );
+        }
+
+        // Coons cubic
         if (toolbar.getShapeOptions().get("Coons").isSelected()) {
             meshRenderer.renderTransformed(
                     coon, camera, projection,
-                    getSolidColor(coon, Color.WHITE)
+                    getSolidColor(coon, Color.GREEN)
             );
         }
 
@@ -307,7 +288,7 @@ public class Controller {
         if (toolbar.getShapeOptions().get("Bézier").isSelected()) {
             meshRenderer.renderTransformed(
                     bezier, camera, projection,
-                    getSolidColor(bezier, Color.WHITE)
+                    getSolidColor(bezier, Color.ORANGE)
             );
         }
 
@@ -315,7 +296,7 @@ public class Controller {
         if (toolbar.getShapeOptions().get("Ferguson").isSelected()) {
             meshRenderer.renderTransformed(
                     ferguson, camera, projection,
-                    getSolidColor(ferguson, Color.WHITE)
+                    getSolidColor(ferguson, Color.MAGENTA)
             );
         }
 
@@ -362,19 +343,19 @@ public class Controller {
         if (toolbar.getShapeOptions().get("Koule").isSelected()) {solids.add(sphere);
         }
 
-        if (toolbar.getArrowCheckBox().isSelected()) {solids.add(arrow);
+        if (toolbar.getShapeOptions().get("Kuželová spirála").isSelected()) {solids.add(coneSpiral);
         }
 
-        if (toolbar.getShapeOptions().get("Coons").isSelected()) {
-            solids.add(coon);
+        if (toolbar.getShapeOptions().get("Šipka").isSelected()) {solids.add(arrow);
         }
 
-        if (toolbar.getShapeOptions().get("Bézier").isSelected()) {
-            solids.add(bezier);
+        if (toolbar.getShapeOptions().get("Coons").isSelected()) {solids.add(coon);
         }
 
-        if (toolbar.getShapeOptions().get("Ferguson").isSelected()) {
-            solids.add(ferguson);
+        if (toolbar.getShapeOptions().get("Bézier").isSelected()) {solids.add(bezier);
+        }
+
+        if (toolbar.getShapeOptions().get("Ferguson").isSelected()) {solids.add(ferguson);
         }
 
         return solids;
@@ -405,7 +386,6 @@ public class Controller {
                 .forEach(option -> option.setSelected(true));
 
         toolbar.getAxesCheckBox().setSelected(false);
-        toolbar.getArrowCheckBox().setSelected(true);
 
         initModelMatrices();
 
