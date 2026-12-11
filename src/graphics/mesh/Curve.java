@@ -45,5 +45,28 @@ public class Curve extends Solid{
                 }
         );
     }
+    public static Curve bezier() {
+        return new Curve(
+                Cubic.BEZIER,
+                new Point3D[]{
+                        new Point3D(0, -1.5, 0),
+                        new Point3D(0, -0.5, 1),
+                        new Point3D(0, 0.5, -1),
+                        new Point3D(0, 1.5, 0)
+                }
+        );
+    }
+
+    public static Curve ferguson() {
+        return new Curve(
+                Cubic.FERGUSON,
+                new Point3D[]{
+                        new Point3D(0, -1.5, 0),
+                        new Point3D(0, 1.5, 0),
+                        new Point3D(0, 0, 3, 0),
+                        new Point3D(0, 0, -3, 0)
+                }
+        );
+    }
 
 }

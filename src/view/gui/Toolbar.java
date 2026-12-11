@@ -25,10 +25,15 @@ public final class Toolbar extends JPanel {
     private final Button resetButton;
     private final Button shapesButton;
     private final Button cameraButton;
+
     private final CheckBox arrowCheckBox;
     private final CheckBox axesCheckBox;
+
     private final JPopupMenu shapesPopup;
     private final JPanel shapeOptionsPanel = new JPanel();
+    private final JPanel curveOptionsPanel = new JPanel();
+    private final Button curvesButton = new Button("Kubiky  ▸", false);
+
     private final Map<String, CheckBox> shapeOptions = new LinkedHashMap<>();
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Constructors -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
@@ -51,6 +56,7 @@ public final class Toolbar extends JPanel {
         shapesButton.setIcon(new ShapesIcon());
         shapesButton.setIconTextGap(7);
         shapesButton.setToolTipText("Vyberte žádný, jeden nebo více tvarů");
+
         JPanel shapesControl = new JPanel(new BorderLayout());
         shapesControl.setOpaque(false);
         shapesControl.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 6));
@@ -101,9 +107,53 @@ public final class Toolbar extends JPanel {
         title.setForeground(Color.WHITE);
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
         contents.add(title, BorderLayout.NORTH);
+
         shapeOptionsPanel.setOpaque(false);
         shapeOptionsPanel.setLayout(new BoxLayout(shapeOptionsPanel, BoxLayout.Y_AXIS));
-        contents.add(shapeOptionsPanel, BorderLayout.CENTER);
+
+        // Panel kubik
+        curveOptionsPanel.setOpaque(false);
+        curveOptionsPanel.setLayout(
+                new BoxLayout(curveOptionsPanel, BoxLayout.Y_AXIS)
+        );
+        curveOptionsPanel.setBorder(
+                BorderFactory.createEmptyBorder(0, 20, 0, 0)
+        );
+        curveOptionsPanel.setVisible(false);
+
+        // Rozbalovací tlačítko kubik
+        curvesButton.setOutlineVisible(false);
+        curvesButton.setAlignmentX(LEFT_ALIGNMENT);
+
+        curvesButton.addActionListener(e -> {
+            boolean expanded = !curveOptionsPanel.isVisible();
+
+            curveOptionsPanel.setVisible(expanded);
+
+            curvesButton.setText(
+                    expanded ? "Kubiky  ▾" : "Kubiky  ▸"
+            );
+
+            popup.revalidate();
+            popup.pack();
+            popup.repaint();
+        });
+
+        // Společný panel těles a kubik
+        JPanel optionsPanel = new JPanel();
+        optionsPanel.setOpaque(false);
+        optionsPanel.setLayout(
+                new BoxLayout(optionsPanel, BoxLayout.Y_AXIS)
+        );
+
+        shapeOptionsPanel.setAlignmentX(LEFT_ALIGNMENT);
+        curveOptionsPanel.setAlignmentX(LEFT_ALIGNMENT);
+
+        optionsPanel.add(shapeOptionsPanel);
+        optionsPanel.add(curvesButton);
+        optionsPanel.add(curveOptionsPanel);
+
+        contents.add(optionsPanel, BorderLayout.CENTER);
         contents.add(arrowCheckBox, BorderLayout.SOUTH);
         popup.add(contents);
         return popup;
@@ -114,8 +164,18 @@ public final class Toolbar extends JPanel {
     public void registerShapeOption(String shapeName) {
         CheckBox option = new CheckBox(shapeName);
         shapeOptions.put(shapeName, option);
-        shapeOptionsPanel.add(option);
-        shapeOptionsPanel.revalidate();
+        // Rozdělení těles a kubik do jednotlivých panelů
+        if (shapeName.equals("Coons")
+                || shapeName.equals("Bézier")
+                || shapeName.equals("Ferguson")) {
+
+            curveOptionsPanel.add(option);
+            curveOptionsPanel.revalidate();
+
+        } else {
+            shapeOptionsPanel.add(option);
+            shapeOptionsPanel.revalidate();
+        }
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Getters -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */

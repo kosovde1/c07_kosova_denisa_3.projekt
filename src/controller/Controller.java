@@ -28,7 +28,8 @@ import static javax.swing.KeyStroke.getKeyStroke;
 
 public class Controller {
 
-    private static final List<String> SHAPE_NAMES = List.of("Krychle", "Pyramida", "Kužel", "Koule");
+    private static final List<String> SHAPE_NAMES = List.of("Krychle", "Pyramida", "Kužel", "Koule",
+            "Coons", "Bézier", "Ferguson");
     private static final double SELECTION_DISTANCE = 15.0;
 
     private final Canvas canvas;
@@ -41,6 +42,8 @@ public class Controller {
     private final Cone cone;
     private final Sphere sphere;
     private final Solid coon;
+    private final Solid bezier;
+    private final Solid ferguson;
 
     private final CameraController cameraController;
     private final ModelController modelController;
@@ -67,6 +70,8 @@ public class Controller {
         this.cone = new Cone();
         this.sphere = new Sphere();
         this.coon = Curve.coons();
+        this.bezier = Curve.bezier();
+        this.ferguson = Curve.ferguson();
 
         initModelMatrices();
         this.cameraController = new CameraController(
@@ -106,7 +111,16 @@ public class Controller {
         );
 
         arrow.setModelMatrix(new Mat4Identity());
+
         coon.setModelMatrix(new Mat4Identity());
+
+        bezier.setModelMatrix(
+                new Mat4Transl(0, 0, 1.5)
+        );
+
+        ferguson.setModelMatrix(
+                new Mat4Transl(0, 0, -1.5)
+        );
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Actions -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
@@ -237,7 +251,7 @@ public class Controller {
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
 
-        //axes x, y, z
+        // axes x, y, z
         if (toolbar.getAxesCheckBox().isSelected()) {
             renderAxes(camera, projection);
         }
@@ -281,13 +295,30 @@ public class Controller {
             );
         }
 
-        // Coons cubic
-        meshRenderer.renderTransformed(
-                coon, camera, projection,
-                getSolidColor(coon, Color.WHITE)
-        );
+    // Coons cubic
+        if (toolbar.getShapeOptions().get("Coons").isSelected()) {
+            meshRenderer.renderTransformed(
+                    coon, camera, projection,
+                    getSolidColor(coon, Color.WHITE)
+            );
+        }
 
-        // TODO: Bézierova a Fergusonova kubika.
+        // Bezier cubic
+        if (toolbar.getShapeOptions().get("Bézier").isSelected()) {
+            meshRenderer.renderTransformed(
+                    bezier, camera, projection,
+                    getSolidColor(bezier, Color.WHITE)
+            );
+        }
+
+        // Ferguson cubic
+        if (toolbar.getShapeOptions().get("Ferguson").isSelected()) {
+            meshRenderer.renderTransformed(
+                    ferguson, camera, projection,
+                    getSolidColor(ferguson, Color.WHITE)
+            );
+        }
+
         // BONUS: Gizmo a bikubické plochy.
 
         canvas.repaint();
@@ -334,7 +365,17 @@ public class Controller {
         if (toolbar.getArrowCheckBox().isSelected()) {solids.add(arrow);
         }
 
-        solids.add(coon);
+        if (toolbar.getShapeOptions().get("Coons").isSelected()) {
+            solids.add(coon);
+        }
+
+        if (toolbar.getShapeOptions().get("Bézier").isSelected()) {
+            solids.add(bezier);
+        }
+
+        if (toolbar.getShapeOptions().get("Ferguson").isSelected()) {
+            solids.add(ferguson);
+        }
 
         return solids;
     }
