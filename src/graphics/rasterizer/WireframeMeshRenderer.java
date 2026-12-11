@@ -11,6 +11,7 @@ import transforms.Point2D;
 import transforms.Point3D;
 
 import java.awt.Color;
+import java.awt.geom.Line2D;
 import java.util.List;
 
 public final class WireframeMeshRenderer implements MeshRenderer {
@@ -77,11 +78,10 @@ public final class WireframeMeshRenderer implements MeshRenderer {
 
     public void renderTransformed(Iterable<? extends Solid> solids, Mat4 model, Camera camera, Mat4 projection, int color) {
         // Transform vertices through model, view, and projection space before clipping and rasterization.
-        Mat4 transform = model.mul(camera.getViewMatrix()).mul(projection);
         for (Solid solid : solids) {
+            Mat4 transform = solid.getModelMatrix().mul(model).mul(camera.getViewMatrix()).mul(projection);
             renderSolid(solid, transform, color);
         }
     }
-
 }
 

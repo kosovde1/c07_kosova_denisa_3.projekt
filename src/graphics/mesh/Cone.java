@@ -39,17 +39,16 @@ public final class Cone extends Solid {
     private static IndexBuffer createIndices() {
 
         int[] indices = new int[SEGMENTS * 4];
-        int index = 0;
 
         for (int i = 0; i < SEGMENTS; i++) {
 
             // Hrany podstavy
-            indices[index++] = i;
-            indices[index++] = (i + 1) % SEGMENTS;
+            indices[4 * i] = i;
+            indices[4 * i + 1] = (i + 1) % SEGMENTS;
 
             // Boční hrany
-            indices[index++] = i;
-            indices[index++] = SEGMENTS;
+            indices[4 * i + 2] = i;
+            indices[4 * i + 3] = SEGMENTS;
         }
 
         return new IndexBuffer(indices);

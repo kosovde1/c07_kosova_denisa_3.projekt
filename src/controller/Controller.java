@@ -31,14 +31,19 @@ public class Controller {
 
     private final Canvas canvas;
     private final Toolbar toolbar;
+    private Solid activeSolid = null;
 
     private final Arrow arrow;
     private final Cube testCube;
     private final Pyramid pyramid;
     private final Cone cone;
     private final Sphere sphere;
+    private final Solid coon;
+
     private final CameraController cameraController;
+    private final ModelController modelController;
     private final WireframeMeshRenderer meshRenderer;
+
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Constructors -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
 
@@ -59,10 +64,13 @@ public class Controller {
         this.pyramid = new Pyramid();
         this.cone = new Cone();
         this.sphere = new Sphere();
+        this.coon = Curve.coons();
 
+        initModelMatrices();
         this.cameraController = new CameraController(
                 canvas, this::render, 0.1, 100.0
         );
+        this.modelController = new ModelController();
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Initialization -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
@@ -75,6 +83,28 @@ public class Controller {
         registerResetShortcut();
         render();
     }
+    private void initModelMatrices() {
+
+        testCube.setModelMatrix(
+                new Mat4Transl(0, -0.85, 0)
+        );
+
+        pyramid.setModelMatrix(
+                new Mat4RotZ(Math.toRadians(45))
+                        .mul(new Mat4Transl(0, 0.85, 0))
+        );
+
+        cone.setModelMatrix(
+                new Mat4Transl(0, 0, -0.85)
+        );
+
+        sphere.setModelMatrix(
+                new Mat4Transl(0, 0, 0.85)
+        );
+
+        arrow.setModelMatrix(new Mat4Identity());
+        coon.setModelMatrix(new Mat4Identity());
+    }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Actions -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
 
@@ -84,27 +114,19 @@ public class Controller {
                 toolbar.getShapesButton().getHeight()
         );
     }
-
-    private void restoreToolbarFocus() {
-        SwingUtilities.invokeLater(toolbar::requestFocusInWindow);
+    private void restoreCanvasFocus() {
+        SwingUtilities.invokeLater(canvas::requestFocusInWindow
+        );
     }
+
 
     private void registerShapeOptions() {
         for (String name : SHAPE_NAMES) {
             toolbar.registerShapeOption(name);
+
+            toolbar.getShapeOptions()
+                    .get(name).setSelected(true);
         }
-        toolbar.getShapeOptions()
-                .get("Krychle").setSelected(true);
-
-        toolbar.getShapeOptions()
-                .get("Pyramida").setSelected(true);
-
-        toolbar.getShapeOptions()
-                .get("Kužel").setSelected(true);
-
-        toolbar.getShapeOptions()
-                .get("Koule").setSelected(true);
-
     }
 
     private void registerResetShortcut() {
@@ -117,22 +139,14 @@ public class Controller {
         });
     }
 
-
     private void registerToolbarActions() {
         toolbar.getResetButton().addActionListener(_ -> resetScene());
         toolbar.getShapesButton().addActionListener(_ -> showShapesMenu());
-//        toolbar.getCameraButton().addActionListener(e -> {
-//            // TODO (cvičení 10): Přepínejte mezi perspektivní (Mat4PerspRH) a pravoúhlou (Mat4OrthoRH) projekcí.
-//            // TODO (cvičení 10): Nastavte parametry projekce podle rozměrů canvasu a aktualizujte popisek tlačítka.
-//            render();
-//        });
         toolbar.getArrowCheckBox().addActionListener(e -> {
             render();
         });
         toolbar.getAxesCheckBox().addActionListener(e -> {
-            // TODO (cvičení 10): Podle stavu checkboxu zapínejte nebo vypínejte zobrazení souřadnicových os.
-            // TODO (cvičení 10): Osy vykreslujte v barvách X (červená), Y (zelená) a Z (modrá).
-            render();
+           render();
         });
 
         for (CheckBox option : toolbar.getShapeOptions().values()) {
@@ -147,16 +161,15 @@ public class Controller {
         canvas.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                // TODO (cvičení 10): Umožněte posunutí, otočení a změnu měřítka vybraného tělesa.
-                // BONUS (cvičení 10): Přidejte přepínání mezi globálními a lokálními transformacemi.
                 if (cameraController.handleKeyPressed(e.getKeyCode())) {
                     render();
+                    return;
                 }
-            }
 
-            @Override
-            public void keyReleased(KeyEvent e) {
-                // TODO (cvičení 10): Ukončete pohyb kamery při uvolnění příslušné klávesy, pokud používáte průběžné ovládání.
+                if (modelController.handleKeyPressed(
+                        e.getKeyCode(), activeSolid)) {
+                    render();
+                }
             }
         });
 
@@ -168,25 +181,11 @@ public class Controller {
 
             @Override
             public void mousePressed(MouseEvent e) {
-                // TODO (cvičení 10): Uložte počáteční polohu myši pro následný výpočet jejího pohybu.
                 canvas.requestFocusInWindow();
-            }
-
-            @Override
-            public void mouseReleased(MouseEvent e) {
-                // TODO (cvičení 10): Ukončete případné tažení myší.
-            }
-
-            @Override
-            public void mouseDragged(MouseEvent e) {
-                // TODO (cvičení 10): Vypočítejte změnu polohy myši a upravte azimut a zenit kamery.
-                // TODO (cvičení 10): Aktualizujte poslední polohu myši a znovu vykreslete scénu.
-                // BONUS (cvičení 10): Umožněte transformaci aktivního tělesa tažením za gizmo.
             }
         };
 
         canvas.addMouseListener(mouse);
-        canvas.addMouseMotionListener(mouse);
         canvas.addMouseListener(cameraController);
         canvas.addMouseMotionListener(cameraController);
     }
@@ -195,17 +194,15 @@ public class Controller {
         toolbar.getShapesPopup().addPopupMenuListener(new PopupMenuListener() {
             @Override
             public void popupMenuCanceled(PopupMenuEvent e) {
-                restoreToolbarFocus();
+                restoreCanvasFocus();
             }
 
             @Override
-            public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
-
-            }
+            public void popupMenuWillBecomeVisible(PopupMenuEvent e) {}
 
             @Override
             public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
-                restoreToolbarFocus();
+                restoreCanvasFocus();
             }
         });
     }
@@ -214,38 +211,14 @@ public class Controller {
 
     private void render() {
         canvas.clear();
+
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
+
         if (toolbar.getAxesCheckBox().isSelected()) {
-
-            // Osa X
-            meshRenderer.renderLine(
-                    new Point3D(-1.1, 0.0, 0.0),
-                    new Point3D(1.1, 0.0, 0.0),
-                    camera, projection, Color.RED.getRGB()
-            );
-
-            // Osa Y
-            meshRenderer.renderLine(
-                    new Point3D(0.0, -1.1, 0.0),
-                    new Point3D(0.0, 1.1, 0.0),
-                    camera, projection, Color.GREEN.getRGB()
-            );
-
-            // Osa Z
-            meshRenderer.renderLine(
-                    new Point3D(0.0, 0.0, -1.1),
-                    new Point3D(0.0, 0.0, 1.1),
-                    camera, projection, Color.BLUE.getRGB()
-            );
+            renderAxes(camera, projection);
         }
-        // TODO (cvičení 11): Vytvořte Fergusonovu, Bézierovu a Coonsovu kubiku pomocí třídy Cubic a čtyř řídicích bodů.
-        // TODO (cvičení 11): Vzorkujte křivky pomocí compute(t) a sousední body propojte úsečkami.
-        // TODO (cvičení 11): Vytvořte bikubickou plochu ze 16 řídicích bodů a vykreslete její síť pomocí compute(u, v).
-
-        // BONUS (cvičení 10): Zobrazte ve středu vybraného tělesa gizmo pro jeho posouvání, otáčení a změnu měřítka.
-
-        // Vykreslení šipky
+        // Šipka
         if (toolbar.getArrowCheckBox().isSelected()) {
             meshRenderer.renderTransformed(
                     arrow, camera, projection,
@@ -253,61 +226,87 @@ public class Controller {
             );
         }
 
-        // Modelovací matice krychle
+        // Krychle
         if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
-
-            Mat4 cubeModel = new Mat4RotZ(Math.toRadians(45.0))
-                    .mul(new Mat4Transl(0.0, -0.85, 0.0));
-
             meshRenderer.renderTransformed(
-                    testCube, cubeModel, camera, projection,
+                    testCube, camera, projection,
                     Color.ORANGE.getRGB()
             );
         }
-        if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
-            Mat4 pyramidModel = new Mat4RotZ(Math.toRadians(45))
-                    .mul(new Mat4Transl(0, 0.85, 0));
 
+        // Pyramida
+        if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
             meshRenderer.renderTransformed(
-                    pyramid, pyramidModel, camera, projection,
+                    pyramid, camera, projection,
                     Color.CYAN.getRGB()
             );
         }
 
+        // Kužel
         if (toolbar.getShapeOptions().get("Kužel").isSelected()) {
-            Mat4 coneModel = new Mat4Transl(0, 0, -0.85);
-
             meshRenderer.renderTransformed(
-                    cone, coneModel, camera, projection,
+                    cone, camera, projection,
                     Color.MAGENTA.getRGB()
             );
         }
 
+        // Koule
         if (toolbar.getShapeOptions().get("Koule").isSelected()) {
-            Mat4 sphereModel = new Mat4Transl(0, 0, 0.85);
-
             meshRenderer.renderTransformed(
-                    sphere, sphereModel, camera, projection,
+                    sphere, camera, projection,
                     Color.GREEN.getRGB()
             );
         }
 
+        // Coonsova kubika
+        meshRenderer.renderTransformed(
+                coon, camera, projection,
+                Color.WHITE.getRGB()
+        );
+
+        // TODO: Bézierova a Fergusonova kubika.
+        // TODO: Zvýraznění aktivního tělesa.
+        // BONUS: Gizmo a bikubické plochy.
 
         canvas.repaint();
     }
 
+    private void renderAxes(Camera camera, Mat4 projection) {
+        // Osa X
+        meshRenderer.renderLine(
+                new Point3D(-1.1, 0.0, 0.0),
+                new Point3D(1.1, 0.0, 0.0),
+                camera, projection, Color.RED.getRGB()
+        );
+
+        // Osa Y
+        meshRenderer.renderLine(
+                new Point3D(0.0, -1.1, 0.0),
+                new Point3D(0.0, 1.1, 0.0),
+                camera, projection, Color.GREEN.getRGB()
+        );
+
+        // Osa Z
+        meshRenderer.renderLine(
+                new Point3D(0.0, 0.0, -1.1),
+                new Point3D(0.0, 0.0, 1.1),
+                camera, projection, Color.BLUE.getRGB()
+        );
+    }
+
     private void resetScene() {
         toolbar.getShapeOptions().values()
-                .forEach(option -> option.setSelected(false));
+                .forEach(option -> option.setSelected(true));
 
         toolbar.getAxesCheckBox().setSelected(false);
         toolbar.getArrowCheckBox().setSelected(true);
-        toolbar.getShapeOptions().get("Krychle").setSelected(true);
-        toolbar.getShapeOptions().get("Pyramida").setSelected(true);
-        toolbar.getShapeOptions().get("Kužel").setSelected(true);
-        toolbar.getShapeOptions().get("Koule").setSelected(true);
+
+        initModelMatrices();
 
         cameraController.reset();
+        activeSolid = null;
+
+        restoreCanvasFocus();
 
         render();
     }
