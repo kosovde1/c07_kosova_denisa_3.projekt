@@ -1,9 +1,6 @@
 package controller;
 
-import transforms.Camera;
-import transforms.Mat4;
-import transforms.Mat4PerspRH;
-import transforms.Vec3D;
+import transforms.*;
 import view.Canvas;
 
 import java.awt.Point;
@@ -17,14 +14,17 @@ public final class CameraController extends MouseAdapter {
     private Point lastPosition;
     private final Canvas canvas;
     private final Runnable onCameraChanged;
-    private final Mat4 projection;
+    private Mat4 projection;
+    private final double near;
+    private final double far;
+    private boolean perspective = true;
+    private static final double ORTHO_HEIGHT = 4.0;
 
     public CameraController(Canvas canvas, Runnable onCameraChanged, double near, double far) {
         this.canvas = canvas;
         this.onCameraChanged = onCameraChanged;
-        int width = canvas.getRaster().getWidth();
-        int height = canvas.getRaster().getHeight();
-        this.projection = createProjection(width, height, near, far);
+        this.near = near;
+        this.far = far;
         reset();
     }
 
@@ -48,6 +48,16 @@ public final class CameraController extends MouseAdapter {
 
     public void reset() {
         camera = new Camera(new Vec3D(-2.0, 0.0, 0.0), 0.0, 0.0, 1.0, true);
+        perspective = true;
+        lastPosition = null;
+
+        projection = createProjection(
+                canvas.getRaster().getWidth(),
+                canvas.getRaster().getHeight(),
+                near,
+                far,
+                perspective
+        );
     }
 
     @Override
@@ -78,12 +88,32 @@ public final class CameraController extends MouseAdapter {
         camera = camera.addAzimuth(-deltaX * 0.01).addZenith(-deltaY * 0.01);
     }
 
-    private static Mat4 createProjection(int width, int height, double near, double far) {
+    private static Mat4 createProjection(int width, int height, double near, double far, boolean perspective) {
         if (!Double.isFinite(near) || !Double.isFinite(far) || near <= 0.0 || far <= near) {
             throw new IllegalArgumentException("Clipping planes must satisfy 0 < near < far");
         }
         double aspect = (double) width / height;
-        return new Mat4PerspRH(Math.toRadians(60.0), 1.0 / aspect, near, far);
+        if(perspective){
+            return new Mat4PerspRH(Math.toRadians(60.0), 1.0 / aspect, near, far);
+        }
+        return new Mat4OrthoRH(
+                ORTHO_HEIGHT * aspect,
+                ORTHO_HEIGHT,
+                near,
+                far
+        );
+    }
+
+    public void toggleProjection() {
+        perspective = !perspective;
+
+        projection = createProjection(
+                canvas.getRaster().getWidth(),
+                canvas.getRaster().getHeight(),
+                near,
+                far,
+                perspective
+        );
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Getters -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
@@ -94,6 +124,10 @@ public final class CameraController extends MouseAdapter {
 
     public Mat4 getProjection() {
         return projection;
+    }
+
+    public boolean isPerspective() {
+        return perspective;
     }
 
 }

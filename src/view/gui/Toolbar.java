@@ -24,6 +24,7 @@ public final class Toolbar extends JPanel {
 
     private final Button resetButton;
     private final Button shapesButton;
+    private final Button cameraButton;
     private final CheckBox arrowCheckBox;
     private final CheckBox axesCheckBox;
     private final JPopupMenu shapesPopup;
@@ -64,6 +65,12 @@ public final class Toolbar extends JPanel {
         axesCheckBox.setFont(axesCheckBox.getFont().deriveFont(Font.BOLD, 12f));
         axesCheckBox.setToolTipText("Zobrazit souřadnicové osy");
         controls.add(axesCheckBox);
+
+        cameraButton = new Button("Perspektivní", false);
+        cameraButton.setOutlineVisible(false);
+        cameraButton.setToolTipText("Přepnout typ projekce");
+        controls.add(cameraButton);
+
         add(controls, BorderLayout.WEST);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
@@ -119,6 +126,10 @@ public final class Toolbar extends JPanel {
 
     public Button getResetButton() {
         return resetButton;
+    }
+
+    public Button getCameraButton() {
+        return cameraButton;
     }
 
     public CheckBox getAxesCheckBox() {

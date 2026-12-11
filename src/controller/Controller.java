@@ -83,6 +83,7 @@ public class Controller {
         registerShapesPopupListener();
         registerInputListeners();
         registerResetShortcut();
+        updateProjectionButton();
         render();
     }
     private void initModelMatrices() {
@@ -116,6 +117,15 @@ public class Controller {
                 toolbar.getShapesButton().getHeight()
         );
     }
+
+    private void updateProjectionButton() {
+        if (cameraController.isPerspective()) {
+            toolbar.getCameraButton().setText("Perspektivní");
+        } else {
+            toolbar.getCameraButton().setText("Ortogonální");
+        }
+    }
+
     private void restoreCanvasFocus() {
         SwingUtilities.invokeLater(canvas::requestFocusInWindow
         );
@@ -150,10 +160,15 @@ public class Controller {
         toolbar.getAxesCheckBox().addActionListener(e -> {
            render();
         });
+        toolbar.getCameraButton().addActionListener(e -> {
+            cameraController.toggleProjection();
+            updateProjectionButton();
+            render();
+            restoreCanvasFocus();
+        });
 
         for (CheckBox option : toolbar.getShapeOptions().values()) {
             option.addActionListener(e -> {
-                // TODO (cvičení 10): Podle stavu checkboxu zobrazte nebo skryjte odpovídající těleso či kubiku.
                 render();
             });
         }
@@ -215,6 +230,9 @@ public class Controller {
 
     private void render() {
         canvas.clear();
+        if (activeSolid != null && !getVisibleSolids().contains(activeSolid)) {
+            activeSolid = null;
+        }
 
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
@@ -270,7 +288,6 @@ public class Controller {
         );
 
         // TODO: Bézierova a Fergusonova kubika.
-        // TODO: Zvýraznění aktivního tělesa.
         // BONUS: Gizmo a bikubické plochy.
 
         canvas.repaint();
@@ -352,6 +369,7 @@ public class Controller {
         initModelMatrices();
 
         cameraController.reset();
+        updateProjectionButton();
         activeSolid = null;
 
         restoreCanvasFocus();
