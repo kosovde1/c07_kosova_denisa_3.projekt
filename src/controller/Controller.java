@@ -14,6 +14,7 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.AbstractAction;
@@ -28,6 +29,7 @@ import static javax.swing.KeyStroke.getKeyStroke;
 public class Controller {
 
     private static final List<String> SHAPE_NAMES = List.of("Krychle", "Pyramida", "Kužel", "Koule");
+    private static final double SELECTION_DISTANCE = 15.0;
 
     private final Canvas canvas;
     private final Toolbar toolbar;
@@ -176,7 +178,9 @@ public class Controller {
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                // TODO (cvičení 10): Umožněte výběr tělesa kliknutím a aktivní těleso zvýrazněte žlutou barvou.
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    selectSolid(e);
+                }
             }
 
             @Override
@@ -215,53 +219,54 @@ public class Controller {
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
 
+        //axes x, y, z
         if (toolbar.getAxesCheckBox().isSelected()) {
             renderAxes(camera, projection);
         }
-        // Šipka
+        // Arrow
         if (toolbar.getArrowCheckBox().isSelected()) {
             meshRenderer.renderTransformed(
                     arrow, camera, projection,
-                    Color.WHITE.getRGB()
+                    getSolidColor(arrow, Color.BLUE)
             );
         }
 
-        // Krychle
+        // Cube
         if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
             meshRenderer.renderTransformed(
                     testCube, camera, projection,
-                    Color.ORANGE.getRGB()
+                    getSolidColor(testCube, Color.BLUE)
             );
         }
 
-        // Pyramida
+        // Pyramid
         if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
             meshRenderer.renderTransformed(
                     pyramid, camera, projection,
-                    Color.CYAN.getRGB()
+                    getSolidColor(pyramid, Color.CYAN)
             );
         }
 
-        // Kužel
+        // Cone
         if (toolbar.getShapeOptions().get("Kužel").isSelected()) {
             meshRenderer.renderTransformed(
                     cone, camera, projection,
-                    Color.MAGENTA.getRGB()
+                    getSolidColor(cone, Color.CYAN)
             );
         }
 
-        // Koule
+        // Sphere
         if (toolbar.getShapeOptions().get("Koule").isSelected()) {
             meshRenderer.renderTransformed(
                     sphere, camera, projection,
-                    Color.GREEN.getRGB()
+                    getSolidColor(sphere, Color.CYAN)
             );
         }
 
-        // Coonsova kubika
+        // Coons cubic
         meshRenderer.renderTransformed(
                 coon, camera, projection,
-                Color.WHITE.getRGB()
+                getSolidColor(coon, Color.WHITE)
         );
 
         // TODO: Bézierova a Fergusonova kubika.
@@ -294,6 +299,49 @@ public class Controller {
         );
     }
 
+    private List<Solid> getVisibleSolids() {
+        List<Solid> solids = new ArrayList<>();
+
+        if (toolbar.getShapeOptions().get("Krychle").isSelected()) {solids.add(testCube);
+        }
+
+        if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {solids.add(pyramid);
+        }
+
+        if (toolbar.getShapeOptions().get("Kužel").isSelected()) {solids.add(cone);
+        }
+
+        if (toolbar.getShapeOptions().get("Koule").isSelected()) {solids.add(sphere);
+        }
+
+        if (toolbar.getArrowCheckBox().isSelected()) {solids.add(arrow);
+        }
+
+        solids.add(coon);
+
+        return solids;
+    }
+
+    private void selectSolid(MouseEvent e) {
+        Camera camera = cameraController.getCamera();
+        Mat4 projection = cameraController.getProjection();
+
+        double minDistance = SELECTION_DISTANCE;
+        activeSolid = null;
+
+        for (Solid solid : getVisibleSolids()) {
+            double distance = meshRenderer.distanceToSolid(solid, camera,
+                    projection, e.getX(), e.getY()
+            );
+            if (distance < minDistance) {
+                minDistance = distance;
+                activeSolid = solid;
+            }
+        }
+        render();
+    }
+
+
     private void resetScene() {
         toolbar.getShapeOptions().values()
                 .forEach(option -> option.setSelected(true));
@@ -309,5 +357,13 @@ public class Controller {
         restoreCanvasFocus();
 
         render();
+    }
+
+    private int getSolidColor(Solid solid, Color defaultColor) {
+        if (solid == activeSolid) {
+            return Color.PINK.getRGB();
+        }
+
+        return defaultColor.getRGB();
     }
 }
