@@ -22,6 +22,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
+/**
+ * Coordinates scene rendering, user input, object selection
+ * and communication between the individual controllers.
+ */
 import static java.awt.event.KeyEvent.VK_C;
 import static javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW;
 import static javax.swing.KeyStroke.getKeyStroke;
@@ -88,19 +92,24 @@ public class Controller {
         updateProjectionButton();
         render();
     }
+
+    // Set the initial position and orientation of each object.
     private void initModelMatrices() {
         testCube.setModelMatrix(new Mat4Transl(0, -0.85, 0));
         pyramid.setModelMatrix(new Mat4RotZ(Math.toRadians(45)).mul(new Mat4Transl(0, 0.85, 0)));
         cone.setModelMatrix(new Mat4Transl(0, 0, -0.85));
         sphere.setModelMatrix(new Mat4Transl(0, 0, 0.85));
         arrow.setModelMatrix(new Mat4Transl(0, 0, 0));
+
+        // Use the same initial position as the cube
+        // to align the endpoints of the cubic curves.
         coon.setModelMatrix(new Mat4Transl(0, -0.85, 0));
         bezier.setModelMatrix(new Mat4Transl(0, -0.85, 0));
         ferguson.setModelMatrix(new Mat4Transl(0, -0.85, 0));
         coneSpiral.setModelMatrix(new Mat4Transl(0, 0.35, 0));
     }
 
-    /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Actions -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
+    /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Toolbar actions -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
 
     private void showShapesMenu() {
         toolbar.getShapesPopup().show(
@@ -109,6 +118,7 @@ public class Controller {
         );
     }
 
+    // Update the button label to reflect the current projection.
     private void updateProjectionButton() {
         if (cameraController.isPerspective()) {
             toolbar.getCameraButton().setText("Perspektivní");
@@ -117,12 +127,13 @@ public class Controller {
         }
     }
 
+    // Restore keyboard control of the canvas after GUI interaction.
     private void restoreCanvasFocus() {
         SwingUtilities.invokeLater(canvas::requestFocusInWindow
         );
     }
 
-
+    // Register all objects and make them visible by default.
     private void registerShapeOptions() {
         for (String name : SHAPE_NAMES) {
             toolbar.registerShapeOption(name);
@@ -132,20 +143,13 @@ public class Controller {
         }
     }
 
-    private void registerResetShortcut() {
-        canvas.getInputMap(WHEN_IN_FOCUSED_WINDOW).put(getKeyStroke(VK_C, 0), "resetScene");
-        canvas.getActionMap().put("resetScene", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                resetScene();
-            }
-        });
-    }
 
     private void registerToolbarActions() {
         toolbar.getResetButton().addActionListener(_ -> resetScene());
         toolbar.getShapesButton().addActionListener(_ -> showShapesMenu());
-        toolbar.getAxesCheckBox().addActionListener(e -> {render();});
+        toolbar.getAxesCheckBox().addActionListener(e -> {
+            render();
+        });
         toolbar.getCameraButton().addActionListener(e -> {
             cameraController.toggleProjection();
             updateProjectionButton();
@@ -153,6 +157,7 @@ public class Controller {
             restoreCanvasFocus();
         });
 
+        // Render the scene whenever object visibility changes.
         for (CheckBox option : toolbar.getShapeOptions().values()) {
             option.addActionListener(e -> {
                 render();
@@ -160,15 +165,38 @@ public class Controller {
         }
     }
 
+    private void registerShapesPopupListener() {
+        toolbar.getShapesPopup().addPopupMenuListener(new PopupMenuListener() {
+            @Override
+            public void popupMenuCanceled(PopupMenuEvent e) {
+                restoreCanvasFocus();
+            }
+
+            @Override
+            public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
+            }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
+                restoreCanvasFocus();
+            }
+        });
+    }
+
+    /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Input listeners -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
+
     private void registerInputListeners() {
         canvas.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
+
+                // Handle camera controls first.
                 if (cameraController.handleKeyPressed(e.getKeyCode())) {
                     render();
                     return;
                 }
 
+                // Pass the remaining input to the model controller.
                 if (modelController.handleKeyPressed(
                         e.getKeyCode(), activeSolid)) {
                     render();
@@ -179,6 +207,7 @@ public class Controller {
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
+                // Select an object using the left mouse button.
                 if (SwingUtilities.isLeftMouseButton(e)) {
                     selectSolid(e);
                 }
@@ -191,23 +220,18 @@ public class Controller {
         };
 
         canvas.addMouseListener(mouse);
+
+        // Delegate camera rotation to the camera controller.
         canvas.addMouseListener(cameraController);
         canvas.addMouseMotionListener(cameraController);
     }
 
-    private void registerShapesPopupListener() {
-        toolbar.getShapesPopup().addPopupMenuListener(new PopupMenuListener() {
+    private void registerResetShortcut() {
+        canvas.getInputMap(WHEN_IN_FOCUSED_WINDOW).put(getKeyStroke(VK_C, 0), "resetScene");
+        canvas.getActionMap().put("resetScene", new AbstractAction() {
             @Override
-            public void popupMenuCanceled(PopupMenuEvent e) {
-                restoreCanvasFocus();
-            }
-
-            @Override
-            public void popupMenuWillBecomeVisible(PopupMenuEvent e) {}
-
-            @Override
-            public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
-                restoreCanvasFocus();
+            public void actionPerformed(ActionEvent e) {
+                resetScene();
             }
         });
     }
@@ -216,6 +240,8 @@ public class Controller {
 
     private void render() {
         canvas.clear();
+
+        // Clear the selection if the active object has been hidden.
         if (activeSolid != null && !getVisibleSolids().contains(activeSolid)) {
             activeSolid = null;
         }
@@ -223,7 +249,7 @@ public class Controller {
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
 
-        // axes x, y, z
+        // Coordinate axes x, y, z
         if (toolbar.getAxesCheckBox().isSelected()) {
             renderAxes(camera, projection);
         }
@@ -276,7 +302,7 @@ public class Controller {
             );
         }
 
-        // Coons cubic
+        // Coons cubic curve
         if (toolbar.getShapeOptions().get("Coons").isSelected()) {
             meshRenderer.renderTransformed(
                     coon, camera, projection,
@@ -284,7 +310,7 @@ public class Controller {
             );
         }
 
-        // Bezier cubic
+        // Bezier cubic curve
         if (toolbar.getShapeOptions().get("Bézier").isSelected()) {
             meshRenderer.renderTransformed(
                     bezier, camera, projection,
@@ -305,22 +331,24 @@ public class Controller {
         canvas.repaint();
     }
 
+    // Render world coordinate axes without model transformations.
     private void renderAxes(Camera camera, Mat4 projection) {
-        // Osa X
+
+        // Axis X (red)
         meshRenderer.renderLine(
                 new Point3D(-1.1, 0.0, 0.0),
                 new Point3D(1.1, 0.0, 0.0),
                 camera, projection, Color.RED.getRGB()
         );
 
-        // Osa Y
+        // Axis Y (green)
         meshRenderer.renderLine(
                 new Point3D(0.0, -1.1, 0.0),
                 new Point3D(0.0, 1.1, 0.0),
                 camera, projection, Color.GREEN.getRGB()
         );
 
-        // Osa Z
+        // Axis Z (blue)
         meshRenderer.renderLine(
                 new Point3D(0.0, 0.0, -1.1),
                 new Point3D(0.0, 0.0, 1.1),
@@ -328,50 +356,76 @@ public class Controller {
         );
     }
 
+    // Highlight the active object using a different color.
+    private int getSolidColor(Solid solid, Color defaultColor) {
+        if (solid == activeSolid) {
+            return Color.PINK.getRGB();
+        }
+
+        return defaultColor.getRGB();
+    }
+
+    /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Object selection -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
+
+    // Show only objects currently enabled in the shapes menu.
     private List<Solid> getVisibleSolids() {
         List<Solid> solids = new ArrayList<>();
 
-        if (toolbar.getShapeOptions().get("Krychle").isSelected()) {solids.add(testCube);
+        if (toolbar.getShapeOptions().get("Krychle").isSelected()) {
+            solids.add(testCube);
         }
 
-        if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {solids.add(pyramid);
+        if (toolbar.getShapeOptions().get("Pyramida").isSelected()) {
+            solids.add(pyramid);
         }
 
-        if (toolbar.getShapeOptions().get("Kužel").isSelected()) {solids.add(cone);
+        if (toolbar.getShapeOptions().get("Kužel").isSelected()) {
+            solids.add(cone);
         }
 
-        if (toolbar.getShapeOptions().get("Koule").isSelected()) {solids.add(sphere);
+        if (toolbar.getShapeOptions().get("Koule").isSelected()) {
+            solids.add(sphere);
         }
 
-        if (toolbar.getShapeOptions().get("Kuželová spirála").isSelected()) {solids.add(coneSpiral);
+        if (toolbar.getShapeOptions().get("Kuželová spirála").isSelected()) {
+            solids.add(coneSpiral);
         }
 
-        if (toolbar.getShapeOptions().get("Šipka").isSelected()) {solids.add(arrow);
+        if (toolbar.getShapeOptions().get("Šipka").isSelected()) {
+            solids.add(arrow);
         }
 
-        if (toolbar.getShapeOptions().get("Coons").isSelected()) {solids.add(coon);
+        if (toolbar.getShapeOptions().get("Coons").isSelected()) {
+            solids.add(coon);
         }
 
-        if (toolbar.getShapeOptions().get("Bézier").isSelected()) {solids.add(bezier);
+        if (toolbar.getShapeOptions().get("Bézier").isSelected()) {
+            solids.add(bezier);
         }
 
-        if (toolbar.getShapeOptions().get("Ferguson").isSelected()) {solids.add(ferguson);
+        if (toolbar.getShapeOptions().get("Ferguson").isSelected()) {
+            solids.add(ferguson);
         }
 
         return solids;
     }
 
+    // Select the object with the closest edge to the mouse position.
     private void selectSolid(MouseEvent e) {
         Camera camera = cameraController.getCamera();
         Mat4 projection = cameraController.getProjection();
 
         double minDistance = SELECTION_DISTANCE;
+
+        // Clear the previous selection.
         activeSolid = null;
 
         for (Solid solid : getVisibleSolids()) {
             double distance = meshRenderer.distanceToSolid(solid, camera,
                     projection, e.getX(), e.getY()
             );
+
+            // Keep the closest object within the selection threshold.
             if (distance < minDistance) {
                 minDistance = distance;
                 activeSolid = solid;
@@ -380,12 +434,14 @@ public class Controller {
         render();
     }
 
+    /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Reset -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
 
+    // Restore the initial scene, camera and object visibility.
     private void resetScene() {
         toolbar.getShapeOptions().values()
                 .forEach(option -> option.setSelected(true));
 
-        toolbar.getAxesCheckBox().setSelected(false);
+        toolbar.getAxesCheckBox().setSelected(true);
 
         initModelMatrices();
 
@@ -398,11 +454,4 @@ public class Controller {
         render();
     }
 
-    private int getSolidColor(Solid solid, Color defaultColor) {
-        if (solid == activeSolid) {
-            return Color.PINK.getRGB();
-        }
-
-        return defaultColor.getRGB();
-    }
 }

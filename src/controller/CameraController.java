@@ -8,6 +8,9 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
+/**
+ * Handles camera movement, mouse rotation and projection switching.
+ */
 public final class CameraController extends MouseAdapter {
 
     private Camera camera;
@@ -28,17 +31,17 @@ public final class CameraController extends MouseAdapter {
         reset();
     }
 
+    // Handle keyboard input for camera movement and rotation.
     public boolean handleKeyPressed(int keyCode) {
         switch (keyCode) {
             case KeyEvent.VK_W -> camera = camera.forward(0.1);
             case KeyEvent.VK_S -> camera = camera.backward(0.1);
             case KeyEvent.VK_A -> camera = camera.left(0.1);
             case KeyEvent.VK_D -> camera = camera.right(0.1);
-            case KeyEvent.VK_Q -> camera = camera.addAzimuth(-0.05);
-            case KeyEvent.VK_E -> camera = camera.addAzimuth(0.05);
+            case KeyEvent.VK_E -> camera = camera.addAzimuth(-0.05);
+            case KeyEvent.VK_Q -> camera = camera.addAzimuth(0.05);
             case KeyEvent.VK_SHIFT -> camera = camera.up(0.1);
             case KeyEvent.VK_CONTROL -> camera = camera.down(0.1);
-            case KeyEvent.VK_SPACE -> camera = camera.forward(0.1);
             default -> {
                 return false;
             }
@@ -46,8 +49,9 @@ public final class CameraController extends MouseAdapter {
         return true;
     }
 
+    // Restore the initial camera position and projection.
     public void reset() {
-        camera = new Camera(new Vec3D(-2.0, 0.0, 0.0), 0.0, 0.0, 1.0, true);
+        camera = new Camera(new Vec3D(-3.0, 0.0, 0.0), 0.0, 0.0, 1.0, true);
         perspective = true;
         lastPosition = null;
 
@@ -61,6 +65,8 @@ public final class CameraController extends MouseAdapter {
     }
 
     @Override
+
+    // Store the initial mouse position for camera rotation.
     public void mousePressed(MouseEvent e) {
         lastPosition = e.getPoint();
         canvas.requestFocusInWindow();
@@ -72,10 +78,13 @@ public final class CameraController extends MouseAdapter {
             return;
         }
 
+        // Calculate mouse movement relative to the previous position.
         int deltaX = e.getX() - lastPosition.x;
         int deltaY = e.getY() - lastPosition.y;
         lastPosition = e.getPoint();
         rotate(deltaX, deltaY);
+
+        // Request scene rendering after the camera changes.
         onCameraChanged.run();
     }
 
@@ -84,6 +93,7 @@ public final class CameraController extends MouseAdapter {
         lastPosition = null;
     }
 
+    // Convert mouse movement into changes in azimuth and zenith.
     private void rotate(int deltaX, int deltaY) {
         camera = camera.addAzimuth(-deltaX * 0.01).addZenith(-deltaY * 0.01);
     }
@@ -93,9 +103,11 @@ public final class CameraController extends MouseAdapter {
             throw new IllegalArgumentException("Clipping planes must satisfy 0 < near < far");
         }
         double aspect = (double) width / height;
-        if(perspective){
+        if (perspective) {
             return new Mat4PerspRH(Math.toRadians(60.0), 1.0 / aspect, near, far);
         }
+
+        // Preserve the canvas aspect ratio in orthographic projection.
         return new Mat4OrthoRH(
                 ORTHO_HEIGHT * aspect,
                 ORTHO_HEIGHT,
@@ -104,6 +116,7 @@ public final class CameraController extends MouseAdapter {
         );
     }
 
+    // Switch between perspective and orthographic projection.
     public void toggleProjection() {
         perspective = !perspective;
 
@@ -129,6 +142,5 @@ public final class CameraController extends MouseAdapter {
     public boolean isPerspective() {
         return perspective;
     }
-
 }
 

@@ -61,10 +61,12 @@ public final class Toolbar extends JPanel {
         controls.add(shapesControl);
 
         axesCheckBox = new CheckBox("Osy");
+        axesCheckBox.setSelected(true);
         axesCheckBox.setFont(axesCheckBox.getFont().deriveFont(Font.BOLD, 12f));
         axesCheckBox.setToolTipText("Zobrazit souřadnicové osy");
         controls.add(axesCheckBox);
 
+        // Button for switching between projection types.
         cameraButton = new Button("Perspektivní", false);
         cameraButton.setOutlineVisible(false);
         cameraButton.setToolTipText("Přepnout typ projekce");
@@ -81,7 +83,7 @@ public final class Toolbar extends JPanel {
         shapesPopup = createShapesPopup();
     }
 
-    /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
+    /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Popup menu =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- */
 
     private JPopupMenu createShapesPopup() {
         JPopupMenu popup = new JPopupMenu();
@@ -104,7 +106,7 @@ public final class Toolbar extends JPanel {
         shapeOptionsPanel.setOpaque(false);
         shapeOptionsPanel.setLayout(new BoxLayout(shapeOptionsPanel, BoxLayout.Y_AXIS));
 
-        // Panel kubik
+        // Separate panel for cubic curve checkboxes.
         curveOptionsPanel.setOpaque(false);
         curveOptionsPanel.setLayout(
                 new BoxLayout(curveOptionsPanel, BoxLayout.Y_AXIS)
@@ -112,9 +114,11 @@ public final class Toolbar extends JPanel {
         curveOptionsPanel.setBorder(
                 BorderFactory.createEmptyBorder(0, 20, 0, 0)
         );
+
+        // Keep the cubic curve options collapsed by default.
         curveOptionsPanel.setVisible(false);
 
-        // Rozbalovací tlačítko kubik
+        // Button for expanding and collapsing cubic curve options.
         curvesButton.setOutlineVisible(false);
         curvesButton.setAlignmentX(LEFT_ALIGNMENT);
 
@@ -127,12 +131,13 @@ public final class Toolbar extends JPanel {
                     expanded ? "Kubiky  ▾" : "Kubiky  ▸"
             );
 
+            // Resize the popup to match its current content.
             popup.revalidate();
             popup.pack();
             popup.repaint();
         });
 
-        // Společný panel těles a kubik
+        // Combine the shape options and collapsible curve options.
         JPanel optionsPanel = new JPanel();
         optionsPanel.setOpaque(false);
         optionsPanel.setLayout(
@@ -156,7 +161,8 @@ public final class Toolbar extends JPanel {
     public void registerShapeOption(String shapeName) {
         CheckBox option = new CheckBox(shapeName);
         shapeOptions.put(shapeName, option);
-        // Rozdělení těles a kubik do jednotlivých panelů
+
+        // Place cubic curve checkboxes in the collapsible panel.
         if (shapeName.equals("Coons")
                 || shapeName.equals("Bézier")
                 || shapeName.equals("Ferguson")) {

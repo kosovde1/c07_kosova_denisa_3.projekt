@@ -9,6 +9,8 @@ public abstract class Solid {
 
     private final IndexBuffer indexBuffer;
     private final VertexBuffer vertexBuffer;
+
+    // Model matrix storing the current transformations of the object.
     private Mat4 modelMatrix = new Mat4Identity();
 
     protected Solid(VertexBuffer vertexBuffer, IndexBuffer indexBuffer) {
@@ -46,6 +48,7 @@ public abstract class Solid {
         this.modelMatrix = modelMatrix;
     }
 
+    // Applies a transformation in world coordinates.
     public void transform(Mat4 transformation) {
         modelMatrix = modelMatrix.mul(transformation);
     }

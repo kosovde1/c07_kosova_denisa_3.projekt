@@ -18,6 +18,7 @@ public final class LineClipper {
         if (!isInside(start) || !isInside(end)) {
             return Optional.empty();
         }
+
         // Both endpoints are inside, so the line remains unchanged.
         return Optional.of(new ClippedSegment(start, end));
     }

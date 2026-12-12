@@ -4,6 +4,10 @@ import graphics.buffer.IndexBuffer;
 import graphics.buffer.VertexBuffer;
 import transforms.Point3D;
 
+/**
+ * Wireframe arrow lying in the YZ plane
+ * and pointing in the negative Y direction.
+ */
 public final class Arrow extends Solid {
 
     public Arrow() {

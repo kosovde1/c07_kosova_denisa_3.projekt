@@ -1,11 +1,17 @@
 package graphics.buffer;
 
+/**
+ * Stores indices referencing vertices in the VertexBuffer.
+ */
 public class IndexBuffer {
 
     private final int[] indices;
+
     public IndexBuffer(int... indices) {
-        this.indices= indices.clone();
-        }
+
+        // Create a copy to prevent external modification.
+        this.indices = indices.clone();
+    }
 
     public int size() {
         return indices.length;
@@ -14,5 +20,4 @@ public class IndexBuffer {
     public int get(int index) {
         return indices[index];
     }
-
 }

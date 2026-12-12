@@ -14,6 +14,11 @@ import java.awt.Color;
 import java.awt.geom.Line2D;
 import java.util.List;
 
+/**
+ * Renders wireframe objects using model, view and projection
+ * transformations, clipping and line rasterization.
+ * Also supports object picking based on screen-space distance.
+ */
 public final class WireframeMeshRenderer implements MeshRenderer {
 
     private final LineRasterizer lineRasterizer;
@@ -38,6 +43,7 @@ public final class WireframeMeshRenderer implements MeshRenderer {
 
         // The index buffer stores wireframe edges as pairs of vertex indices.
         for (int i = 0; i < indices.size(); i += 2) {
+            // Retrieve and transform both endpoints of the edge.
             Point3D point1 = vertices.get(indices.get(i)).mul(transform);
             Point3D point2 = vertices.get(indices.get(i + 1)).mul(transform);
             rasterizeClippedSegment(point1, point2, color);
@@ -58,8 +64,10 @@ public final class WireframeMeshRenderer implements MeshRenderer {
     }
 
     private void rasterizeClippedSegment(Point3D clipPoint1, Point3D clipPoint2, int color) {
-        // Clip in homogeneous clip space before mapping the endpoints to screen pixels.
+        // Clip the edge before perspective division.
         LineClipper.clip(clipPoint1, clipPoint2).ifPresent(segment -> {
+
+            // Convert the endpoints to window coordinates.
             Point2D point1 = viewport.toWindow(segment.start());
             Point2D point2 = viewport.toWindow(segment.end());
             lineRasterizer.rasterize(point1, point2, color);
@@ -67,7 +75,9 @@ public final class WireframeMeshRenderer implements MeshRenderer {
     }
 
     public void renderLine(Point3D point1, Point3D point2, Camera camera, Mat4 projection, int color) {
-        // Lines such as the scene axes use view and projection transforms, with no object model transform.
+
+        // Scene axes use only view and projection transformations,
+        // without an individual model transformation.
         Mat4 viewProjection = camera.getViewMatrix().mul(projection);
         rasterizeClippedSegment(point1.mul(viewProjection), point2.mul(viewProjection), color);
     }
@@ -77,17 +87,24 @@ public final class WireframeMeshRenderer implements MeshRenderer {
     }
 
     public void renderTransformed(Iterable<? extends Solid> solids, Mat4 model, Camera camera, Mat4 projection, int color) {
-        // Transform vertices through model, view, and projection space before clipping and rasterization.
+
+        // Combine the individual model matrix with the additional
+        // model, view and projection transformations.
         for (Solid solid : solids) {
             Mat4 transform = solid.getModelMatrix().mul(model).mul(camera.getViewMatrix()).mul(projection);
             renderSolid(solid, transform, color);
         }
     }
 
+    /**
+     * Returns the minimum distance in pixels between the mouse
+     * position and the visible edges of an object.
+     */
     public double distanceToSolid(
             Solid solid, Camera camera, Mat4 projection,
             int mouseX, int mouseY) {
 
+        // Use the same transformations as during object rendering.
         Mat4 transform = solid.getModelMatrix()
                 .mul(camera.getViewMatrix())
                 .mul(projection);
@@ -97,6 +114,7 @@ public final class WireframeMeshRenderer implements MeshRenderer {
 
         double minDistance = Double.POSITIVE_INFINITY;
 
+        // Check the distance to each edge of the object.
         for (int i = 0; i < indices.size(); i += 2) {
 
             Point3D point1 = vertices.get(indices.get(i))
@@ -107,10 +125,12 @@ public final class WireframeMeshRenderer implements MeshRenderer {
 
             var clipped = LineClipper.clip(point1, point2);
 
+            // Ignore edges rejected by clipping.
             if (clipped.isEmpty()) {
                 continue;
             }
 
+            // Convert the endpoints to screen coordinates.
             Point2D start = viewport.toWindow(
                     clipped.get().start()
             );
@@ -119,12 +139,14 @@ public final class WireframeMeshRenderer implements MeshRenderer {
                     clipped.get().end()
             );
 
+            // Calculate the distance from the mouse to the line segment.
             double distance = Line2D.ptSegDist(
                     start.getX(), start.getY(),
                     end.getX(), end.getY(),
                     mouseX, mouseY
             );
 
+            // Keep the distance to the closest edge.
             minDistance = Math.min(minDistance, distance);
         }
 
