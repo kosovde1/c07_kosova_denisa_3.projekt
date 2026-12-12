@@ -8,32 +8,28 @@ import view.Canvas;
 import view.gui.CheckBox;
 import view.gui.Toolbar;
 
+import javax.swing.*;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.AbstractAction;
-import javax.swing.SwingUtilities;
-import javax.swing.event.PopupMenuEvent;
-import javax.swing.event.PopupMenuListener;
-
-/**
- * Coordinates scene rendering, user input, object selection
- * and communication between the individual controllers.
- */
 import static java.awt.event.KeyEvent.VK_C;
 import static javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW;
 import static javax.swing.KeyStroke.getKeyStroke;
 
+/**
+ * Coordinates scene rendering, user input, object selection,
+ * animation and communication between the individual controllers.
+ */
 public class Controller {
 
     private static final List<String> SHAPE_NAMES = List.of("Krychle", "Pyramida", "Kužel", "Koule",
             "Kuželová spirála", "Šipka", "Coons", "Bézier", "Ferguson");
+
+    // Maximum screen-space distance for object selection in pixels.
     private static final double SELECTION_DISTANCE = 15.0;
 
     private final Canvas canvas;
@@ -53,6 +49,8 @@ public class Controller {
     private final CameraController cameraController;
     private final ModelController modelController;
     private final WireframeMeshRenderer meshRenderer;
+
+    private final Timer animationTimer;
 
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Constructors -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
@@ -79,6 +77,21 @@ public class Controller {
         initModelMatrices();
         this.cameraController = new CameraController(canvas, this::render, 0.1, 100.0);
         this.modelController = new ModelController();
+
+        // Update the animation at regular time intervals
+        this.animationTimer = new Timer(33, e -> {
+
+            // Time step in seconds
+            double time = 0.033;
+
+            if (getVisibleSolids().contains(activeSolid)) {
+                modelController.animateSolid(activeSolid, time);
+                render();
+            } else {
+                ((Timer) e.getSource()).stop();
+            }
+
+        });
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- Initialization -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
@@ -190,6 +203,12 @@ public class Controller {
             @Override
             public void keyPressed(KeyEvent e) {
 
+                // Start/Stop animation using the space bar
+                if (e.getKeyCode() == KeyEvent.VK_SPACE){
+                    toggleAnimation();
+                    return;
+                }
+
                 // Handle camera controls first.
                 if (cameraController.handleKeyPressed(e.getKeyCode())) {
                     render();
@@ -241,8 +260,9 @@ public class Controller {
     private void render() {
         canvas.clear();
 
-        // Clear the selection if the active object has been hidden.
+        // Clear the selection and stop animation if the active object has been hidden.
         if (activeSolid != null && !getVisibleSolids().contains(activeSolid)) {
+            animationTimer.stop();
             activeSolid = null;
         }
 
@@ -367,7 +387,7 @@ public class Controller {
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Object selection -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
 
-    // Show only objects currently enabled in the shapes menu.
+    // Collect only objects currently enabled in the shapes menu.
     private List<Solid> getVisibleSolids() {
         List<Solid> solids = new ArrayList<>();
 
@@ -417,6 +437,8 @@ public class Controller {
 
         double minDistance = SELECTION_DISTANCE;
 
+        Solid previousSolid = activeSolid;
+
         // Clear the previous selection.
         activeSolid = null;
 
@@ -431,13 +453,32 @@ public class Controller {
                 activeSolid = solid;
             }
         }
+
+        // Stop animation when the selected object changes
+        if (previousSolid != activeSolid) {
+            animationTimer.stop();
+        }
         render();
+    }
+
+    /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Animation -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
+
+    // Start/Stop the animation of the selected object
+    private void toggleAnimation() {
+        if (animationTimer.isRunning()){
+            animationTimer.stop();
+        } else if (getVisibleSolids().contains(activeSolid)){
+            animationTimer.start();
+        }
+
     }
 
     /* -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= Reset -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= */
 
     // Restore the initial scene, camera and object visibility.
     private void resetScene() {
+        animationTimer.stop();
+
         toolbar.getShapeOptions().values()
                 .forEach(option -> option.setSelected(true));
 
@@ -447,6 +488,7 @@ public class Controller {
 
         cameraController.reset();
         updateProjectionButton();
+
         activeSolid = null;
 
         restoreCanvasFocus();

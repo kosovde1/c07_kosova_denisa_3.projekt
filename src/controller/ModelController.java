@@ -59,6 +59,12 @@ public final class ModelController {
         );
     }
 
+    // Animate the selected object by rotating it around its local Z-axis.
+    public void animateSolid(Solid solid, double time){
+        double angle = Math.toRadians(45) * time;
+        rotate(solid, new Mat4RotZ(angle));
+    }
+
     // Scale around the local origin without changing its world position.
     private void scale(Solid solid, double factor) {
         solid.setModelMatrix(
