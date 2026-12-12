@@ -37,8 +37,8 @@ public final class ModelController {
             case KeyEvent.VK_Z -> rotate(solid, new Mat4RotZ(ROTATION_STEP));
 
             // Uniform scaling.
-            case KeyEvent.VK_PLUS, KeyEvent.VK_ADD, KeyEvent.VK_EQUALS -> scale(solid, SCALE_FACTOR);
-            case KeyEvent.VK_MINUS, KeyEvent.VK_SUBTRACT -> scale(solid, 1.0 / SCALE_FACTOR);
+            case KeyEvent.VK_PLUS, KeyEvent.VK_B-> scale(solid, SCALE_FACTOR);
+            case KeyEvent.VK_MINUS, KeyEvent.VK_T-> scale(solid, 1.0 / SCALE_FACTOR);
 
             default -> {
                 return false;
